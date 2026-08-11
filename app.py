@@ -2,42 +2,37 @@ from flask import Flask, request, jsonify
 
 app = Flask(__name__)
 
-latest_ip = None
+last_ip = None
 
 
 @app.route("/")
 def home():
-    return "IP Server is running!"
+    return "Server OK"
 
 
 @app.route("/update", methods=["POST"])
 def update():
-    global latest_ip
+    global last_ip
 
-    forwarded = request.headers.get("X-Forwarded-For")
-
-    if forwarded:
-        latest_ip = forwarded.split(",")[0].strip()
-    else:
-        latest_ip = request.remote_addr
+    last_ip = request.headers.get(
+        "X-Forwarded-For",
+        request.remote_addr
+    ).split(",")[0].strip()
 
     return jsonify({
-        "success": True,
-        "ip": latest_ip
+        "ip": last_ip
     })
 
 
-@app.route("/ip")
-def get_ip():
-    if latest_ip is None:
+@app.route("/ip", methods=["GET"])
+def ip():
+    if last_ip is None:
         return jsonify({
-            "success": False,
-            "message": "No IP received yet"
+            "error": "No IP received yet"
         }), 404
 
     return jsonify({
-        "success": True,
-        "ip": latest_ip
+        "ip": last_ip
     })
 
 
